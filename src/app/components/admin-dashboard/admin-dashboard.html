@@ -1,0 +1,90 @@
+@if (error()) {
+  <div class="alert alert-danger" role="alert">{{ error() }}</div>
+}
+
+<div class="row">
+  <div class="col-md-6">
+    <h3>{{ isEditing() ? 'Edit post:' : 'Create new post:' }}</h3>
+
+    <form (ngSubmit)="savePost()">
+      <div class="mb-3">
+        <label for="heading" class="form-label">Heading</label>
+        <input
+          id="heading"
+          name="heading"
+          type="text"
+          class="form-control"
+          required
+          [(ngModel)]="currentPost.heading"
+        />
+      </div>
+      <div class="mb-3">
+        <label for="summary" class="form-label">Summary</label>
+        <input
+          id="summary"
+          name="summary"
+          type="text"
+          class="form-control"
+          [(ngModel)]="currentPost.summary"
+        />
+      </div>
+      <div class="mb-3">
+        <label for="body" class="form-label">Body</label>
+        <textarea
+          id="body"
+          name="body"
+          class="form-control"
+          required
+          [(ngModel)]="currentPost.body"
+          rows="10"
+        ></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        {{ saving() ? 'Saving...' : isEditing() ? 'Update' : 'Submit' }}
+      </button>
+      @if (isEditing()) {
+        <button
+          type="button"
+          class="btn btn-secondary ms-2"
+          [disabled]="saving()"
+          (click)="cancelEdit()"
+        >
+          Cancel
+        </button>
+      }
+    </form>
+  </div>
+
+  <div class="col-md-6 mt-4 mt-md-0">
+    <h3>Existing Posts</h3>
+    @if (loading()) {
+      <p class="text-muted">Loading posts...</p>
+    } @else {
+      <ul class="list-group">
+        @for (post of posts(); track post.key ?? post.id) {
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <strong>{{ post.heading }}</strong>
+            <div>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary me-2"
+                (click)="editPost(post)"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger"
+                (click)="deletePost(post)"
+              >
+                Delete
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="list-group-item text-muted text-center">No posts yet.</li>
+        }
+      </ul>
+    }
+  </div>
+</div>
