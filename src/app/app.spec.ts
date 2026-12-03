@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { App } from './app';
 import { AuthService } from './services/auth.service';
@@ -19,7 +19,10 @@ describe('App', () => {
 
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), { provide: AuthService, useValue: authServiceMock }],
+      providers: [
+        provideRouter([{ path: 'admin', component: App }]),
+        { provide: AuthService, useValue: authServiceMock },
+      ],
     }).compileComponents();
   });
 
@@ -44,7 +47,7 @@ describe('App', () => {
     expect(compiled.textContent).toContain('Logout');
   });
 
-  it('should toggle the mobile navigation menu', async () => {
+  it('should toggle and close the mobile navigation menu', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
@@ -55,5 +58,45 @@ describe('App', () => {
     toggler?.click();
     await fixture.whenStable();
     expect(navCollapse?.classList.contains('show')).toBe(true);
+
+    fixture.componentInstance.closeMenu();
+    await fixture.whenStable();
+    expect(navCollapse?.classList.contains('show')).toBe(false);
+  });
+
+  it('should call authService.login and close menu on login()', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    app.menuOpen.set(true);
+
+    await app.login();
+
+    expect(app.menuOpen()).toBe(false);
+    expect(authServiceMock.login).toHaveBeenCalledWith('twitter');
+  });
+
+  it('should log out and redirect to / when currently on /admin', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/admin');
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    await app.logout();
+
+    expect(authServiceMock.logout).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).toHaveBeenCalledWith(['/']);
+  });
+
+  it('should log out without redirecting when not on /admin', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    await app.logout();
+
+    expect(authServiceMock.logout).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 });

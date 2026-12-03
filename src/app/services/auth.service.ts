@@ -1,4 +1,4 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
 import { firebaseAuth } from '../firebase.config';
 import {
   signInWithPopup,
@@ -8,11 +8,35 @@ import {
   User,
 } from 'firebase/auth';
 
+export interface FirebaseAuthAdapter {
+  getCurrentUser(): User | null;
+  onAuthStateChanged(callback: (user: User | null) => void): () => void;
+  signInWithTwitter(): Promise<User>;
+  signOut(): Promise<void>;
+}
+
+export const FIREBASE_AUTH_ADAPTER = new InjectionToken<FirebaseAuthAdapter>(
+  'FIREBASE_AUTH_ADAPTER',
+  {
+    providedIn: 'root',
+    factory: () => ({
+      getCurrentUser: () => firebaseAuth.currentUser,
+      onAuthStateChanged: (callback) => onAuthStateChanged(firebaseAuth, callback),
+      async signInWithTwitter() {
+        const credential = await signInWithPopup(firebaseAuth, new TwitterAuthProvider());
+        return credential.user;
+      },
+      signOut: () => signOut(firebaseAuth),
+    }),
+  },
+);
+
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
-  private readonly userSignal = signal<User | null>(firebaseAuth.currentUser);
+  private readonly auth = inject(FIREBASE_AUTH_ADAPTER);
+  private readonly userSignal = signal<User | null>(this.auth.getCurrentUser());
   private readonly authReady: Promise<User | null>;
 
   readonly user = this.userSignal.asReadonly();
@@ -25,7 +49,7 @@ export class AuthService {
     });
 
     let initialized = false;
-    onAuthStateChanged(firebaseAuth, (user) => {
+    this.auth.onAuthStateChanged((user) => {
       this.userSignal.set(user);
       if (!initialized) {
         initialized = true;
@@ -45,8 +69,8 @@ export class AuthService {
     }
 
     try {
-      const credential = await signInWithPopup(firebaseAuth, new TwitterAuthProvider());
-      this.userSignal.set(credential.user);
+      const user = await this.auth.signInWithTwitter();
+      this.userSignal.set(user);
       return true;
     } catch (error) {
       console.error('Login error', error);
@@ -55,7 +79,7 @@ export class AuthService {
   }
 
   async logout(): Promise<void> {
-    await signOut(firebaseAuth);
+    await this.auth.signOut();
     this.userSignal.set(null);
   }
 }

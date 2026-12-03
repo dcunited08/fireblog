@@ -1,23 +1,48 @@
-import { Injectable } from '@angular/core';
+import { Injectable, InjectionToken, inject } from '@angular/core';
 import { firebaseDb } from '../firebase.config';
 import { ref, get, set, remove, child } from 'firebase/database';
 import { Blogpost } from '../models/blogpost.type';
+
+export interface BlogpostsDbAdapter {
+  getAll(): Promise<Record<string, Blogpost> | null>;
+  setPost(key: string, payload: Record<string, unknown>): Promise<void>;
+  removePost(key: string): Promise<void>;
+}
+
+export const BLOGPOSTS_DB_ADAPTER = new InjectionToken<BlogpostsDbAdapter>(
+  'BLOGPOSTS_DB_ADAPTER',
+  {
+    providedIn: 'root',
+    factory: () => ({
+      async getAll() {
+        const snapshot = await get(child(ref(firebaseDb), 'blogposts'));
+        return snapshot.exists() ? (snapshot.val() as Record<string, Blogpost>) : null;
+      },
+      async setPost(key: string, payload: Record<string, unknown>) {
+        await set(ref(firebaseDb, `blogposts/${key}`), payload);
+      },
+      async removePost(key: string) {
+        await remove(ref(firebaseDb, `blogposts/${key}`));
+      },
+    }),
+  },
+);
 
 @Injectable({
   providedIn: 'root',
 })
 export class BlogpostsService {
+  private readonly db = inject(BLOGPOSTS_DB_ADAPTER);
+
   async findAll(): Promise<Blogpost[]> {
-    const dbRef = ref(firebaseDb);
-    const snapshot = await get(child(dbRef, 'blogposts'));
-    if (snapshot.exists()) {
-      const data = snapshot.val() as Record<string, Blogpost>;
-      return Object.entries(data).map(([key, post]) => ({
-        ...post,
-        key,
-      }));
+    const data = await this.db.getAll();
+    if (!data) {
+      return [];
     }
-    return [];
+    return Object.entries(data).map(([key, post]) => ({
+      ...post,
+      key,
+    }));
   }
 
   async find(id: number): Promise<Blogpost | undefined> {
@@ -38,8 +63,7 @@ export class BlogpostsService {
       payload['timestamp'] = post.timestamp;
     }
 
-    const postRef = ref(firebaseDb, `blogposts/${key}`);
-    await set(postRef, payload);
+    await this.db.setPost(key, payload);
   }
 
   async delete(post: Blogpost): Promise<void> {
@@ -47,7 +71,6 @@ export class BlogpostsService {
     if (!key) {
       return;
     }
-    const postRef = ref(firebaseDb, `blogposts/${key}`);
-    await remove(postRef);
+    await this.db.removePost(key);
   }
 }

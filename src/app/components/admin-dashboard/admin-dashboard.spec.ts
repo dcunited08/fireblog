@@ -15,14 +15,16 @@ describe('AdminDashboard', () => {
     body: 'Body',
   };
   const blogpostsServiceMock = {
-    findAll: vi.fn().mockResolvedValue([samplePost]),
-    save: vi.fn().mockResolvedValue(undefined),
-    delete: vi.fn().mockResolvedValue(undefined),
+    findAll: vi.fn<() => Promise<Blogpost[]>>(),
+    save: vi.fn<(post: Blogpost) => Promise<void>>(),
+    delete: vi.fn<(post: Blogpost) => Promise<void>>(),
   };
 
   beforeEach(async () => {
     vi.clearAllMocks();
     blogpostsServiceMock.findAll.mockResolvedValue([samplePost]);
+    blogpostsServiceMock.save.mockResolvedValue(undefined);
+    blogpostsServiceMock.delete.mockResolvedValue(undefined);
 
     await TestBed.configureTestingModule({
       imports: [AdminDashboard],
@@ -47,12 +49,65 @@ describe('AdminDashboard', () => {
     expect(blogpostsServiceMock.save).toHaveBeenCalledWith(
       expect.objectContaining({ key: 'first', id: 1, heading: 'Updated Title' }),
     );
+    expect(component.isEditing()).toBe(false);
   });
 
-  it('should pass full post object (including key) when deleting', async () => {
+  it('should reject saving when heading or body is blank', async () => {
+    component.currentPost = { heading: '   ', summary: '', body: '' };
+    await component.savePost();
+
+    expect(blogpostsServiceMock.save).not.toHaveBeenCalled();
+    expect(component.error()).toContain('Heading and body are required');
+  });
+
+  it('should surface an error when saving fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    blogpostsServiceMock.save.mockRejectedValueOnce(new Error('permission denied'));
+    component.currentPost = { heading: 'New', summary: 'Sum', body: 'Body' };
+
+    await component.savePost();
+
+    expect(component.saving()).toBe(false);
+    expect(component.error()).toContain('Failed to save blog post');
+  });
+
+  it('should reset form state on cancelEdit()', () => {
+    component.editPost(samplePost);
+    expect(component.isEditing()).toBe(true);
+
+    component.cancelEdit();
+    expect(component.isEditing()).toBe(false);
+    expect(component.currentPost).toEqual({ heading: '', summary: '', body: '' });
+  });
+
+  it('should pass full post object (including key) when deleting and cancel edit if active', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
+    component.editPost(samplePost);
+
     await component.deletePost(samplePost);
 
     expect(blogpostsServiceMock.delete).toHaveBeenCalledWith(samplePost);
+    expect(component.isEditing()).toBe(false);
+  });
+
+  it('should not delete when confirmation is declined or post has no key/id', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await component.deletePost(samplePost);
+    expect(blogpostsServiceMock.delete).not.toHaveBeenCalled();
+
+    await component.deletePost({ heading: 'Unsaved', body: 'Body' });
+    expect(blogpostsServiceMock.delete).not.toHaveBeenCalled();
+  });
+
+  it('should surface errors when loading or deleting posts fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    blogpostsServiceMock.findAll.mockRejectedValueOnce(new Error('load error'));
+    await component.loadPosts();
+    expect(component.error()).toContain('Failed to load blog posts');
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    blogpostsServiceMock.delete.mockRejectedValueOnce(new Error('delete error'));
+    await component.deletePost(samplePost);
+    expect(component.error()).toContain('Failed to delete blog post');
   });
 });
