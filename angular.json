@@ -64,7 +64,19 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageReporters": ["text", "html", "json-summary"],
+            "coverageThresholds": {
+              "statements": 80,
+              "branches": 75,
+              "lines": 80
+            },
+            "reporters": [
+              "default",
+              ["json", { "outputFile": "coverage/test-results.json" }]
+            ]
+          }
         }
       }
     }

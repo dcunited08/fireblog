@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -34,13 +35,74 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
+        id: install
         run: npm ci
 
       - name: Typecheck
+        id: typecheck
         run: npm run typecheck
 
-      - name: Run unit tests
+      - name: Run unit tests & coverage
+        id: test
+        if: "!cancelled() && steps.install.outcome == 'success'"
         run: npm run test:ci
 
       - name: Production build
+        id: build
+        if: "!cancelled() && steps.install.outcome == 'success'"
         run: npm run build
+
+      - name: Publish CI Job Summary
+        if: always()
+        env:
+          TYPECHECK_OUTCOME: ${{ steps.typecheck.outcome }}
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+        run: node .github/scripts/format-ci-report.mjs
+
+      - name: Upload HTML coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/fireblog/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Post or update PR summary comment
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const reportPath = 'coverage/ci-report.md';
+            if (!fs.existsSync(reportPath)) return;
+
+            const body = fs.readFileSync(reportPath, 'utf8');
+            const marker = '<!-- fireblog-ci-report -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+            }
