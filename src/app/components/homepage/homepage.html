@@ -1,0 +1,47 @@
+<!-- Main jumbotron for a primary marketing message or call to action -->
+<div class="p-5 mb-4 bg-body-secondary rounded-3">
+  <div class="container-fluid py-2">
+    <h1>Hello, world! This is FireBlog!</h1>
+    <p>
+      This is a blog implementation that uses <a href="https://angular.dev/">Angular 22</a> and
+      <a href="https://firebase.google.com/">Firebase</a> to be lightweight and try out the
+      features available in these two platforms.
+    </p>
+    <p>
+      <a class="btn btn-primary btn-lg" routerLink="/features" role="button">Learn more &raquo;</a>
+    </p>
+  </div>
+</div>
+
+<!-- Example row of columns -->
+<div class="row">
+  @if (loading()) {
+    <div class="col-12 text-center text-muted mt-5">Loading posts...</div>
+  } @else if (error()) {
+    <div class="col-12 mt-4">
+      <div class="alert alert-danger" role="alert">{{ error() }}</div>
+    </div>
+  } @else {
+    @for (post of posts(); track post.key ?? post.id) {
+      <div class="col-md-4 mb-4">
+        <h2>{{ post.heading }}</h2>
+        @if (post.summary) {
+          <p>{{ post.summary }}</p>
+        }
+        <p>
+          <a
+            class="btn btn-outline-secondary"
+            [routerLink]="['/blogpost', post.id]"
+            role="button"
+          >
+            View details &raquo;
+          </a>
+        </p>
+      </div>
+    } @empty {
+      <div class="col-12 text-center text-muted mt-5">
+        No posts found. Go to the Admin Dashboard to create one!
+      </div>
+    }
+  }
+</div>

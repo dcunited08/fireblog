@@ -1,0 +1,76 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+  <div class="container">
+    <a class="navbar-brand" routerLink="/" (click)="closeMenu()">JDanielCook</a>
+    <button
+      class="navbar-toggler"
+      type="button"
+      aria-controls="navbar"
+      [attr.aria-expanded]="menuOpen()"
+      aria-label="Toggle navigation"
+      (click)="toggleMenu()"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" [class.show]="menuOpen()" id="navbar">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a
+            class="nav-link"
+            routerLink="/"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            (click)="closeMenu()"
+          >
+            Home
+          </a>
+        </li>
+        <li class="nav-item">
+          <a
+            class="nav-link"
+            routerLink="/features"
+            routerLinkActive="active"
+            (click)="closeMenu()"
+          >
+            Features
+          </a>
+        </li>
+        @if (isLoggedIn()) {
+          <li class="nav-item">
+            <a
+              class="nav-link"
+              routerLink="/admin"
+              routerLinkActive="active"
+              (click)="closeMenu()"
+            >
+              Admin
+            </a>
+          </li>
+        }
+      </ul>
+      <ul class="navbar-nav ms-auto">
+        @if (!isLoggedIn()) {
+          <li class="nav-item">
+            <button type="button" class="nav-link btn btn-link" (click)="login()">
+              Login with Twitter
+            </button>
+          </li>
+        } @else {
+          <li class="nav-item">
+            <button type="button" class="nav-link btn btn-link" (click)="logout()">
+              Logout
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+  <router-outlet></router-outlet>
+  <br />
+  <hr />
+  <footer>
+    <p>Brought to you by <a href="https://github.com/dcunited08/fireblog">FireBlog</a></p>
+  </footer>
+</div>
