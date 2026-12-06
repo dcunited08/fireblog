@@ -20,7 +20,7 @@ npm run test:ci
 
 ## Production Build & Deployment
 
-Build output is emitted to `dist/fireblog/browser` (configured in `firebase.json` for Firebase project `jdanielcook` in `.firebaserc`).
+Build output is emitted to `dist/fireblog/browser` (configured in `firebase.json` for site `jdanielcook` in Firebase project `firebase-jdanielcook` in `.firebaserc`).
 
 ### Automatic Deployment (GitHub Actions)
 
@@ -28,12 +28,12 @@ Build output is emitted to `dist/fireblog/browser` (configured in `firebase.json
 - **Merges/pushes to `master`** (or manual `workflow_dispatch`): `.github/workflows/firebase-hosting-merge.yml` runs typecheck, unit tests + coverage, builds, and deploys live to `https://jdanielcook.web.app`.
 
 #### One-time secret setup
-Add a GitHub Actions repository secret named `FIREBASE_SERVICE_ACCOUNT_JDANIELCOOK` containing a Firebase service account JSON key with the **Firebase Hosting Admin** role:
+Add a GitHub Actions repository secret named `FIREBASE_SERVICE_ACCOUNT_FIREBASE_JDANIELCOOK` containing a Firebase service account JSON key with the **Firebase Hosting Admin** role:
 
-1. In Firebase Console (`jdanielcook`) → **Project Settings** → **Service accounts** (or Google Cloud IAM), create/download a JSON key for a service account with **Firebase Hosting Admin** permissions.
+1. In Google Cloud IAM (`firebase-jdanielcook`), create/download a JSON key for a service account with **Firebase Hosting Admin** permissions.
 2. Save it as a repository secret:
    ```bash
-   gh secret set FIREBASE_SERVICE_ACCOUNT_JDANIELCOOK --repo dcunited08/fireblog < service-account.json
+   gh secret set FIREBASE_SERVICE_ACCOUNT_FIREBASE_JDANIELCOOK --repo dcunited08/fireblog < service-account.json
    ```
 
 ### Manual Deployment

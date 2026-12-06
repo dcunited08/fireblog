@@ -42,18 +42,18 @@ jobs:
       - name: Deploy preview channel
         id: deploy
         env:
-          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JDANIELCOOK }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FIREBASE_JDANIELCOOK }}
         if: env.FIREBASE_SA != ''
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JDANIELCOOK }}
-          projectId: jdanielcook
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FIREBASE_JDANIELCOOK }}
+          projectId: firebase-jdanielcook
 
       - name: Notice when deploy secret is not configured
         env:
-          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JDANIELCOOK }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FIREBASE_JDANIELCOOK }}
         if: env.FIREBASE_SA == ''
         run: |
-          echo "::notice::Skipped Firebase Hosting preview deploy because secret FIREBASE_SERVICE_ACCOUNT_JDANIELCOOK is not configured yet."
-          echo "⏭️ Skipped Firebase Hosting preview deploy — add the \`FIREBASE_SERVICE_ACCOUNT_JDANIELCOOK\` repository secret to enable automatic preview URLs on PRs." >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::Skipped Firebase Hosting preview deploy because secret FIREBASE_SERVICE_ACCOUNT_FIREBASE_JDANIELCOOK is not configured yet."
+          echo "⏭️ Skipped Firebase Hosting preview deploy — add the \`FIREBASE_SERVICE_ACCOUNT_FIREBASE_JDANIELCOOK\` repository secret to enable automatic preview URLs on PRs." >> "$GITHUB_STEP_SUMMARY"
