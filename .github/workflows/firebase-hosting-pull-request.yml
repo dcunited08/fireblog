@@ -1,0 +1,59 @@
+name: Deploy to Firebase Hosting (PR Preview)
+
+on:
+  pull_request:
+    branches:
+      - master
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+concurrency:
+  group: firebase-hosting-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-preview:
+    name: Build & Deploy Preview
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+
+    env:
+      NG_CLI_ANALYTICS: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Production build
+        run: npm run build
+
+      - name: Deploy preview channel
+        id: deploy
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JDANIELCOOK }}
+        if: env.FIREBASE_SA != ''
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JDANIELCOOK }}
+          projectId: jdanielcook
+
+      - name: Notice when deploy secret is not configured
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JDANIELCOOK }}
+        if: env.FIREBASE_SA == ''
+        run: |
+          echo "::notice::Skipped Firebase Hosting preview deploy because secret FIREBASE_SERVICE_ACCOUNT_JDANIELCOOK is not configured yet."
+          echo "⏭️ Skipped Firebase Hosting preview deploy — add the \`FIREBASE_SERVICE_ACCOUNT_JDANIELCOOK\` repository secret to enable automatic preview URLs on PRs." >> "$GITHUB_STEP_SUMMARY"
