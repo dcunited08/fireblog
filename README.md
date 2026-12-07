@@ -11,17 +11,34 @@ npm start
 
 Open `http://localhost:4200/` in your browser.
 
-## Testing
+## Testing & Typechecking
 
 ```bash
-npm test
+npm run typecheck
+npm run test:ci
 ```
 
-## Production Build & Deploy
+## Production Build & Deployment
+
+Build output is emitted to `dist/fireblog/browser` (configured in `firebase.json` for site `jdanielcook` in Firebase project `firebase-jdanielcook` in `.firebaserc`).
+
+### Automatic Deployment (GitHub Actions)
+
+- **Pull requests to `master`**: `.github/workflows/firebase-hosting-pull-request.yml` builds and deploys a temporary Firebase Hosting preview channel URL and posts it to the PR.
+- **Merges/pushes to `master`** (or manual `workflow_dispatch`): `.github/workflows/firebase-hosting-merge.yml` runs typecheck, unit tests + coverage, builds, and deploys live to `https://jdanielcook.web.app`.
+
+#### One-time secret setup
+Add a GitHub Actions repository secret named `FIREBASE_SERVICE_ACCOUNT_FIREBASE_JDANIELCOOK` containing a Firebase service account JSON key with the **Firebase Hosting Admin** role:
+
+1. In Google Cloud IAM (`firebase-jdanielcook`), create/download a JSON key for a service account with **Firebase Hosting Admin** permissions.
+2. Save it as a repository secret:
+   ```bash
+   gh secret set FIREBASE_SERVICE_ACCOUNT_FIREBASE_JDANIELCOOK --repo dcunited08/fireblog < service-account.json
+   ```
+
+### Manual Deployment
 
 ```bash
 npm run build
-firebase deploy
+npx -y firebase-tools@latest deploy --only hosting
 ```
-
-Build output is emitted to `dist/fireblog/browser` (configured in `firebase.json`).
