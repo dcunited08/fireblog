@@ -13,6 +13,7 @@ export class App {
   readonly authService = inject(AuthService);
 
   readonly isLoggedIn = this.authService.isLoggedIn;
+  readonly isOwner = this.authService.isOwner;
   readonly menuOpen = signal(false);
 
   toggleMenu() {

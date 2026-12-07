@@ -7,14 +7,17 @@ import { AuthService } from './services/auth.service';
 
 describe('App', () => {
   const isLoggedIn = signal(false);
+  const isOwner = signal(false);
   const authServiceMock = {
     isLoggedIn: isLoggedIn.asReadonly(),
+    isOwner: isOwner.asReadonly(),
     login: vi.fn().mockResolvedValue(true),
     logout: vi.fn().mockResolvedValue(undefined),
   };
 
   beforeEach(async () => {
     isLoggedIn.set(false);
+    isOwner.set(false);
     vi.clearAllMocks();
 
     await TestBed.configureTestingModule({
@@ -43,8 +46,13 @@ describe('App', () => {
     isLoggedIn.set(true);
     await fixture.whenStable();
 
-    expect(compiled.textContent).toContain('Admin');
     expect(compiled.textContent).toContain('Logout');
+    expect(compiled.textContent).not.toContain('Admin');
+
+    isOwner.set(true);
+    await fixture.whenStable();
+
+    expect(compiled.textContent).toContain('Admin');
   });
 
   it('should toggle and close the mobile navigation menu', async () => {

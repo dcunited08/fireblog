@@ -12,6 +12,9 @@ export const firebaseConfig = {
   appId: ""
 };
 
+// The only account allowed to write posts. Must match the UID in database.rules.json.
+export const OWNER_UID = 'zDbmKSVmdFR5n6OoaswQeVNcjkV2';
+
 // Initialize Firebase
 export const firebaseApp = initializeApp(firebaseConfig);
 

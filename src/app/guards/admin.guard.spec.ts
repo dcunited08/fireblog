@@ -12,7 +12,7 @@ import { AuthService } from '../services/auth.service';
 
 describe('adminGuard', () => {
   const authServiceMock = {
-    waitForAuthState: vi.fn<() => Promise<boolean>>(),
+    waitForOwner: vi.fn<() => Promise<boolean>>(),
   };
 
   beforeEach(() => {
@@ -22,8 +22,8 @@ describe('adminGuard', () => {
     });
   });
 
-  it('allows activation when authenticated', async () => {
-    authServiceMock.waitForAuthState.mockResolvedValue(true);
+  it('allows activation for the owner', async () => {
+    authServiceMock.waitForOwner.mockResolvedValue(true);
 
     const result = await TestBed.runInInjectionContext(() =>
       adminGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
@@ -32,8 +32,8 @@ describe('adminGuard', () => {
     expect(result).toBe(true);
   });
 
-  it('redirects to root when unauthenticated', async () => {
-    authServiceMock.waitForAuthState.mockResolvedValue(false);
+  it('redirects to root for anyone who is not the owner', async () => {
+    authServiceMock.waitForOwner.mockResolvedValue(false);
     const router = TestBed.inject(Router);
 
     const result = await TestBed.runInInjectionContext(() =>
