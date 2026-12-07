@@ -6,6 +6,6 @@ export const adminGuard: CanActivateFn = async () => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  const loggedIn = await authService.waitForAuthState();
-  return loggedIn ? true : router.createUrlTree(['/']);
+  const isOwner = await authService.waitForOwner();
+  return isOwner ? true : router.createUrlTree(['/']);
 };

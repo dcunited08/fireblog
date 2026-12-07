@@ -1,5 +1,5 @@
 import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
-import { firebaseAuth } from '../firebase.config';
+import { OWNER_UID, firebaseAuth } from '../firebase.config';
 import {
   signInWithPopup,
   TwitterAuthProvider,
@@ -41,6 +41,7 @@ export class AuthService {
 
   readonly user = this.userSignal.asReadonly();
   readonly isLoggedIn = computed(() => this.userSignal() !== null);
+  readonly isOwner = computed(() => this.userSignal()?.uid === OWNER_UID);
 
   constructor() {
     let resolveReady!: (user: User | null) => void;
@@ -61,6 +62,11 @@ export class AuthService {
   async waitForAuthState(): Promise<boolean> {
     await this.authReady;
     return this.isLoggedIn();
+  }
+
+  async waitForOwner(): Promise<boolean> {
+    await this.authReady;
+    return this.isOwner();
   }
 
   async login(providerName: string): Promise<boolean> {

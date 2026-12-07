@@ -6,6 +6,7 @@ import {
   FIREBASE_AUTH_ADAPTER,
   FirebaseAuthAdapter,
 } from './auth.service';
+import { OWNER_UID } from '../firebase.config';
 
 describe('AuthService', () => {
   type AuthCallback = (user: User | null) => void;
@@ -95,5 +96,19 @@ describe('AuthService', () => {
     expect(authAdapterMock.signOut).toHaveBeenCalledTimes(1);
     expect(service.user()).toBeNull();
     expect(service.isLoggedIn()).toBe(false);
+  });
+
+  it('treats only the owner UID as the owner', async () => {
+    const service = TestBed.inject(AuthService);
+
+    const strangerReady = service.waitForOwner();
+    authCallback?.(fakeUser);
+    expect(await strangerReady).toBe(false);
+    expect(service.isLoggedIn()).toBe(true);
+    expect(service.isOwner()).toBe(false);
+
+    authCallback?.({ uid: OWNER_UID } as User);
+    expect(service.isOwner()).toBe(true);
+    expect(await service.waitForOwner()).toBe(true);
   });
 });

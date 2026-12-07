@@ -7,7 +7,7 @@ import { BlogpostsService } from './services/blogposts.service';
 
 describe('App Routes', () => {
   const authServiceMock = {
-    waitForAuthState: vi.fn<() => Promise<boolean>>().mockResolvedValue(false),
+    waitForOwner: vi.fn<() => Promise<boolean>>().mockResolvedValue(false),
   };
   const blogpostsServiceMock = {
     findAll: vi.fn().mockResolvedValue([]),
@@ -16,7 +16,7 @@ describe('App Routes', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    authServiceMock.waitForAuthState.mockResolvedValue(false);
+    authServiceMock.waitForOwner.mockResolvedValue(false);
 
     TestBed.configureTestingModule({
       providers: [
@@ -47,14 +47,14 @@ describe('App Routes', () => {
     expect(router.url).toBe('/blogpost/1');
   });
 
-  it('guards /admin based on authentication state', async () => {
+  it('guards /admin so only the owner can open it', async () => {
     const router = TestBed.inject(Router);
 
-    authServiceMock.waitForAuthState.mockResolvedValue(false);
+    authServiceMock.waitForOwner.mockResolvedValue(false);
     await router.navigateByUrl('/admin');
     expect(router.url).toBe('/');
 
-    authServiceMock.waitForAuthState.mockResolvedValue(true);
+    authServiceMock.waitForOwner.mockResolvedValue(true);
     await router.navigateByUrl('/admin');
     expect(router.url).toBe('/admin');
   });
